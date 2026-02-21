@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <title>Photo Spot Map</title>
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; }
+
+        /* 画像マーカーのスタイル */
+        .photo-marker {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .photo-marker:hover {
+            transform: scale(1.2) rotate(5deg);
+            z-index: 100;
+        }
+
+        /* 現在地の星型 */
+        .star-marker {
+            font-size: 40px;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.9);
+            animation: rotate-star 3s linear infinite;
+        }
+        @keyframes rotate-star { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+        #gps-button {
+            position: absolute; bottom: 30px; right: 20px;
+            width: 60px; height: 60px; background: #ff4b4b;
+            border-radius: 50%; border: 4px solid white;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+<div id="map"></div>
+<div id="gps-button"><div style="width:15px;height:15px;border:2px solid white;border-radius:50%;"></div></div>
+
+<script>
+    mapboxgl.accessToken = 'pk.eyJ1IjoiZnVqaXRheXVzdWtlIiwiYSI6ImNtbHd1NGE2MjBtb2UzZnExdTNvMHBwMGYifQ.WrNwalxxPpD2pNdOvVmmRg';
+
+    // 【表データ】ここに緯度経度と画像をまとめる
+    const photoSpots = [
+        {
+            name: "東京タワー",
+            lng: 139.7454,
+            lat: 35.6586,
+            image: "tokyo-tower.jpg" // 画像ファイル名
+        },
+        {
+            name: "増上寺",
+            lng: 139.7481,
+            lat: 35.6574,
+            image: "temple.png"
+        },
+        {
+            name: "もぐらんぽ",
+            lng: 139.7957553,
+            lat: 35.7493404,
+            image: "angel.png"
+        }
+        // データをここに追加していく
+    ];
+
+    const map = new mapboxgl.Map({
+        container: 'map',
+        style: 'mapbox://styles/mapbox/navigation-night-v1', 
+        center: [139.7454, 35.6586],
+        zoom: 15,
+        pitch: 60
+    });
+
+    // 1. 各スポットを地図に配置
+    photoSpots.forEach(spot => {
+        // マーカーのHTML要素を作成
+        const el = document.createElement('div');
+        el.className = 'photo-marker';
+        el.style.backgroundImage = `url(${spot.image})`;
+
+        // ポップアップの設定
+        const popup = new mapboxgl.Popup({ offset: 25 })
+            .setHTML(`<h3>${spot.name}</h3>`);
+
+        // 地図に追加
+        new mapboxgl.Marker(el)
+            .setLngLat([spot.lng, spot.lat])
+            .setPopup(popup)
+            .addTo(map);
+    });
+
+    // 2. 現在地（星）の処理（前回のコードと同様）
+    let userLocation = [139.7454, 35.6586];
+    const starEl = document.createElement('div');
+    starEl.className = 'star-marker';
+    starEl.innerHTML = '⭐';
+    const userMarker = new mapboxgl.Marker(starEl).setLngLat(userLocation).addTo(map);
+
+    if ('geolocation' in navigator) {
+        navigator.geolocation.watchPosition(pos => {
+            userLocation = [pos.coords.longitude, pos.coords.latitude];
+            userMarker.setLngLat(userLocation);
+        }, null, { enableHighAccuracy: true });
+    }
+
+    document.getElementById('gps-button').addEventListener('click', () => {
+        map.flyTo({ center: userLocation, zoom: 17 });
+    });
+</script>
+
+</body>
+</html>
